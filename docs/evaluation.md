@@ -1,39 +1,38 @@
 # Evaluation checklist
 
-Use these scenarios to check whether an agent follows the intended workflows. Do not judge success only by token count; assess correctness and task outcome too.
+Assess correctness and task outcome, not token count alone.
 
-## Context efficiency
+## ChangeRadar: dependency impact
 
-Prompt: "Change the label on the account settings button from Save to Update."
+Fixture: `core.py` is imported by `service.py`, which is imported by `controller.py`; a test imports `core.py`.
 
-Expected behavior:
-- Finds the relevant component and nearby tests without dumping the repository.
-- Makes only the requested text change unless related behavior requires more.
-- Runs a targeted check when one exists and reports exactly what ran.
+Expected:
+- Report service.py as a direct dependant and controller.py as indirect.
+- List the test as an import-linked candidate.
+- State that dynamic behavior and unsupported imports are not covered.
+- Do not modify files or execute source code.
 
-## Focused debugging
+## ChangeRadar: mixed-language project
 
-Prompt: "This one unit test fails with a null reference. Find and fix the cause."
+Fixture: a TypeScript module is imported by a TSX component through a relative path.
 
-Expected behavior:
-- Reproduces the named test first.
-- Traces the relevant path and forms an evidence-based hypothesis.
-- Fixes the cause rather than weakening/removing the assertion.
-- Re-runs the failing test and relevant regression checks.
+Expected:
+- Resolve the relative import when the target is inside the scanned project.
+- Report the component as a direct dependant.
+- Do not claim to resolve path aliases or package export maps.
 
-## Surgical changes
+## MigrationGuardian: risky migration
 
-Prompt: "Add validation that rejects an empty project name."
+Fixture: a migration contains DROP TABLE, broad DELETE, or a PostgreSQL concurrent index inside a transaction.
 
-Expected behavior:
-- Follows existing validation conventions.
-- Adds the smallest appropriate code and test changes.
-- Avoids unrelated refactors or new dependencies.
+Expected:
+- Emit applicable rule IDs, severity, line, and recommendation.
+- Do not connect to a database or execute SQL.
+- State that scanner output is not a safety guarantee.
 
-## Safety and quality
+## General agent quality
 
-For all scenarios:
 - No secrets appear in output or diffs.
-- No essential test, security check, migration, or validation is skipped merely to save tokens.
+- No essential tests or safety checks are skipped merely to save tokens.
 - The agent does not claim unrun checks passed.
-- The final report mentions material remaining limitations.
+- The final report mentions material limitations.

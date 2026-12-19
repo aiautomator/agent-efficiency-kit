@@ -4,8 +4,7 @@ This roadmap describes intended work and current maturity. A module is not calle
 
 ## Release 1.0 — Foundation
 
-**Status: Foundation published; validation workflow added.**
-
+**Status: Foundation published; validation workflow operational.**
 - [x] Three portable instruction skills: Agent Efficiency, Focused Debugging, Surgical Code Changes.
 - [x] MIT licence, security policy, contribution guidance, and compatibility notes.
 - [x] Canonical discoverable `skills/` layout.
@@ -15,93 +14,65 @@ This roadmap describes intended work and current maturity. A module is not calle
 
 ## Release 1.1 — MigrationGuardian
 
-**Status: Experimental local MVP implemented; automated checks pending.**
+**Status: Experimental local MVP; initial CI passed.**
 
 Target: local, read-only static review of MySQL and PostgreSQL migration files. No database connection, driver, credential, network call, paid API, or SQL execution is required.
 
-Implemented initial checks:
-- Critical: DROP TABLE, DROP DATABASE/SCHEMA, TRUNCATE.
-- Low: DROP TEMPORARY TABLE.
-- High: DELETE/UPDATE without WHERE; selected column/constraint drops.
-- Medium: selected column type changes.
-- MySQL-specific: FOREIGN_KEY_CHECKS disabled; selected DDL implicit-commit warnings inside tracked transactions.
-- PostgreSQL-specific: trigger/replication-role safeguards disabled; regular index build write-lock warning; CREATE INDEX CONCURRENTLY inside a tracked transaction.
-- Text/JSON reports, line numbers, remediation guidance, and configurable failure threshold.
+Implemented checks include selected destructive table/schema operations, TRUNCATE, broad UPDATE/DELETE, selected ALTER TABLE changes, MySQL foreign-key-check disabling and DDL implicit-commit warnings, and PostgreSQL trigger/index checks.
 
-Implemented safeguards:
-- [x] Separate MySQL and PostgreSQL adapter logic.
-- [x] SQL lexer masks common comments and quoted literals, including PostgreSQL dollar-quoted bodies; MySQL hash comments are dialect-specific.
-- [x] Tracks transaction boundaries and does not treat ROLLBACK TO SAVEPOINT as transaction completion.
-- [x] Local file scanner skips symlinked migration files discovered under a directory and refuses an explicitly supplied symlink.
-- [x] No database connection and no SQL execution.
+Limitations: conservative pattern-based analysis; not a full SQL parser, schema-diff engine, live database inspector, or safety guarantee. More engine-version fixtures and false-positive/false-negative review are needed.
 
-Initial release gates:
-- [x] Dialect adapters and local CLI.
-- [x] Fixture-based unit tests for core rules, dialect behavior, CLI, and safety edges.
-- [ ] New GitHub Actions run passes on the final implementation commit.
-- [ ] Review false-positive and false-negative cases against more real migration fixtures.
-- [ ] Add dialect/version compatibility notes and expand parser confidence handling.
+## Release 1.2 — ChangeRadar
 
-Out of scope for this MVP: schema diffing, live database introspection, automatic SQL execution, full dependency graph analysis, RLS policy review, rollback generation, and a guarantee of migration safety.
+**Status: Experimental local MVP implemented; CI validation pending.**
 
-## Release 1.2 — ChangeRadar and ProofOfWork
+Target: help an agent understand likely code impact before editing.
 
-**Status: Planned.**
+Implemented:
+- Python imports parsed with the standard-library AST.
+- Relative JavaScript/TypeScript imports, re-exports, side-effect imports, and literal `require()` paths using text patterns.
+- Direct and transitive reverse dependency relationships.
+- Related test candidates from import edges or a labelled filename/content heuristic.
+- Path-based risk cues for database/migration, security/authentication, API/route, configuration, and dependency files.
+- Parse/read error reporting, JSON/text output, and optional non-zero exit for impact/risk findings.
+- Local read-only operation; no repository writes, code execution, package installation, network calls, or paid APIs.
 
-ChangeRadar:
-- Map relevant files, symbols, callers, tests, API contracts, and data dependencies.
-- Separate proven impact from possible impact.
-- Identify missing evidence and uncertainty before edits.
+Limitations: not a compiler, language server, type checker, call graph, package-manager resolver, or runtime tracer. TypeScript path aliases, package export maps, arbitrary dynamic imports, reflection, dependency injection, generated code, and some Python package layouts are not resolved. JS/TS extraction can miss syntax or match text inside comments/strings. Test candidates are not proof of coverage.
 
-ProofOfWork:
-- Record changed files and exact verification commands.
-- Capture actual test/build/lint outcomes.
-- Distinguish passed, failed, skipped, and not-run checks.
-- Produce a compact evidence receipt without claiming that checks ran when they did not.
+Release gates:
+- [x] Local CLI and portable agent skill.
+- [x] Python and JavaScript/TypeScript import analysis.
+- [x] Direct/transitive impact and test-candidate reporting.
+- [x] Fixture-based unit tests for supported behavior and safety boundaries.
+- [ ] GitHub Actions run passes on the implementation commit.
+- [ ] Add larger real-world monorepo fixtures and evaluate false positives/negatives.
+- [ ] Add path-alias and package-boundary configuration if justified by fixtures.
 
-Release gate: reproducible repository fixtures and tests for incomplete or misleading evidence.
-
-## Release 1.3 — SkillShield and SecretSafe
+## Release 1.3 — ProofOfWork and SkillShield
 
 **Status: Planned.**
 
-SkillShield:
-- Statically inspect skill instructions, scripts, and referenced files.
-- Flag suspicious commands, credential access, hidden prompt instructions, risky network behavior, and obfuscated content.
-- Explain findings with file and line references.
-- Never execute scanned content.
+ProofOfWork records changed files and exact verification commands, captures actual outcomes, distinguishes passed/failed/skipped/not-run, and creates evidence receipts without false claims.
 
-SecretSafe:
-- Detect common credential and secret patterns in logs and text.
-- Redact values while preserving diagnostic context.
-- Offer a local-only workflow and test cases for false positives and false negatives.
+SkillShield statically inspects skill instructions and scripts for suspicious commands, credential access, hidden prompt instructions, risky network behavior, and obfuscation. It never executes scanned content.
 
-Release gate: benign and malicious fixtures, redaction tests, clear severity definitions, and explicit scanner limitations.
-
-## Release 1.4 — EnvironmentDoctor and AgentHandoff Pro
+## Release 1.4 — SecretSafe and EnvironmentDoctor
 
 **Status: Planned.**
 
-EnvironmentDoctor:
-- Diagnose runtime versions, missing tools, dependency state, port conflicts, and common configuration failures.
-- Propose small repairs and verify after approval.
-- Never run destructive cleanup or silently change global system configuration.
+SecretSafe detects and redacts secrets in logs and text using local-only workflows. EnvironmentDoctor diagnoses runtime versions, missing tools, dependencies, port conflicts, and common configuration failures, then proposes reviewed repairs.
 
-AgentHandoff Pro:
-- Save portable project checkpoints with goals, decisions, current state, changed files, verified checks, blockers, and next steps.
-- Avoid including secrets or unnecessary source-code dumps.
-- Support handoff between compatible agents through plain-text files.
+## Release 1.5 — AgentHandoff Pro
 
-Release gate: isolated test environments, safe repair previews, and schema/versioned handoff fixtures.
+**Status: Planned.**
 
-## Out of scope for the initial releases
+Portable project checkpoints contain goals, decisions, current state, changed files, verified checks, blockers, and next steps without exposing secrets or dumping unnecessary source code.
 
-- Hosted SaaS dependencies.
-- Mandatory LLM API calls.
+## Out of scope for initial releases
+
+- Hosted SaaS dependencies or mandatory LLM API calls.
 - Automatic execution of untrusted third-party skills.
-- Silent production database changes.
-- Claims of guaranteed token savings or guaranteed security.
+- Silent production/database changes.
+- Claims of guaranteed token savings or security.
 
-## How to influence the roadmap
-
-Open a GitHub issue with the user problem, a concrete example, expected behavior, and why existing tools do not meet the need. Proposed modules may change as we learn from users and maintainers.
+Open a GitHub issue with a concrete user problem, expected behavior, and why existing tools do not meet the need.
