@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         if report.parse_errors:
             print("\nFiles that could not be fully analyzed:")
             for error in report.parse_errors:
-                print(f"  - {error['file']}: {error['error]}")
+                print(f"  - {error['file']}: {error['error']}")
         print("\nNote: Static import analysis is incomplete by design. No findings do not prove a change is safe.")
     
     has_impact = any(item.direct_dependants or item.indirect_dependants for item in report.targets)
