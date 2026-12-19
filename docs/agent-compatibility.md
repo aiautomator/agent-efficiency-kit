@@ -1,37 +1,41 @@
 # Agent compatibility
 
-Agent Efficiency Kit is authored using the open Agent Skills folder convention: one folder per skill, with a `SKILL.md` containing YAML frontmatter (`name`, `description`) and Markdown instructions.
+Agent Efficiency Kit uses the open Agent Skills convention: a folder per skill, with a `SKILL.md` containing YAML frontmatter (`name`, `description`) and Markdown instructions.
 
-The shared skill content is intentionally host-neutral. The host application determines discovery locations, automatic invocation, slash commands, and available tool/model controls.
+The canonical repository location is `skills/<skill-name>/SKILL.md`. This keeps skills discoverable by common skill installers without requiring hidden-directory scanning. Installers should copy the skill to the selected host's expected discovery directory.
 
-## Known installation paths
+## Recommended installation
 
-The following paths are documented by their respective products and may vary by product surface or version:
+GitHub CLI provides the `gh skill` commands for previewing and installing skills. The command is currently documented as public preview and requires GitHub CLI 2.90.0 or later. See the [official install manual](https://cli.github.com/manual/gh_skill_install) for current agent IDs and flags.
 
-| Product | Project-level path | User-level path |
-|---|---|---|
-| Google Antigravity | `.agents/skills/` | `~/.agents/skills/` or `~/.gemini/config/skills/` |
-| OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` |
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
-| GitHub Copilot | `.agents/skills/`, `.github/skills/`, or `.claude/skills/` depending on surface | `~/.agents/skills/` or `~/.copilot/skills/` |
-
-For Cursor, Gemini CLI, and other compatible hosts, prefer the current `gh skill install` agent-aware installer rather than guessing a directory. Run `gh skill install --help` to see which agent identifiers your installed CLI supports.
-
-## Installation utility
-
-GitHub CLI documents `gh skill install` with an `--agent` selector and a `--scope` selector. For example:
+Example:
 
 ```bash
+gh skill preview aiautomator/agent-efficiency-kit agent-efficiency
 gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent antigravity --scope user
-gh skill install aiautomator/agent-efficiency-kit focused-debugging --agent codex --scope user
-gh skill install aiautomator/agent-efficiency-kit surgical-code-changes --agent claude-code --scope user
 ```
 
-The specific `--agent` value must be supported by your installed GitHub CLI version. An installed skill may require a new agent session before it is discovered.
+Set `--agent` to the exact identifier supported by your installed GitHub CLI version. Use `--scope project` for repository-level installation.
 
-## What portability means here
+## Common manual discovery locations
 
-- The skill instructions and folder structure are portable.
-- Tool names, model selection settings, context windows, and automatic invocation are host-specific.
-- The skills never assume an agent can set its own model, quota, or reasoning budget.
-- If a host does not implement Agent Skills, the content can still be used as human-readable workflow guidance, but automatic loading is not guaranteed.
+These are common paths, not a guarantee that every version or product surface uses the same discovery behavior.
+
+| Product | Common project-level path | Common user-level path |
+|---|---|---|
+| Google Antigravity | `.agents/skills/` | `~/.agents/skills/` |
+| OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` |
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| GitHub Copilot | `.agents/skills/` or `.github/skills/` | `~/.agents/skills/` or `~/.copilot/skills/` |
+| Cursor | Check current product documentation or use the agent-aware installer. | Check current product documentation or use the agent-aware installer. |
+| Gemini CLI | Check current product documentation or use the agent-aware installer. | Check current product documentation or use the agent-aware installer. |
+
+## What portability means
+
+- Skill content and folder conventions are host-neutral.
+- Tool access, model selection, context limits, automatic invocation, and host-specific discovery are controlled by each agent.
+- The same skill may behave differently across models and hosts.
+- A skill's presence in this repository does not mean every agent has been tested with it.
+- Compatibility claims must identify the tested product/version and test method.
+
+When a host does not support Agent Skills, the Markdown can still be used as human-readable workflow guidance, but automatic loading is not guaranteed.

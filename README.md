@@ -1,24 +1,57 @@
 # Agent Efficiency Kit
 
-**Practical, portable workflows for more efficient AI-assisted software development.**
+**A free, open-source toolkit for safer, more reliable, and more efficient AI-assisted software development.**
 
-Agent Efficiency Kit is an open-source collection of small Agent Skills for coding agents. It helps agents avoid needless repository scans, repeated analysis, oversized context dumps, unfocused debugging, and unnecessarily broad code changes—while keeping correctness, security, and maintainability ahead of token savings.
+Agent Efficiency Kit (AEK) is a modular collection of portable Agent Skills and developer tools. It helps coding agents work with focused context, investigate changes before editing, protect sensitive information, validate risky operations, and provide evidence for completed work.
 
-> **Important:** These skills guide agent behavior; they cannot guarantee a fixed percentage of token or cost savings. Results depend on the agent, model, task, tools, and project.
+The project is designed to be **free-first, cross-agent, modular, security-conscious, and useful without a paid AI API**.
 
-## What's included
+> **Project status:** Foundation stage. Three instruction-only skills are currently available. The other modules in the roadmap are planned and are not yet implemented. We publish capabilities only after they have working tests and documented limitations.
 
-| Skill | Purpose |
-|---|---|
-| `agent-efficiency` | General task triage, context discipline, focused execution, and concise handoffs. |
-| `focused-debugging` | Reproduce and isolate defects with targeted diagnostics before changing code. |
-| `surgical-code-changes` | Make the smallest safe change and verify it without unnecessary work. |
+## Principles
 
-The skills use progressive disclosure: an agent can read the short metadata first and load full instructions only when a skill is relevant.
+- **Free first:** no mandatory paid services, hosted APIs, or subscriptions.
+- **Universal compatibility:** keep shared skill instructions host-neutral and verify agent-specific integrations before claiming support.
+- **Working software:** a skill that advertises automation must include a functioning, tested implementation.
+- **Security first:** inspect untrusted input safely; require explicit approval for risky or destructive actions.
+- **Modular releases:** install and use each skill independently.
+- **Quality over quantity:** release only what has been tested and documented.
+- **Open source:** transparent development, public issue tracking, and community contributions.
 
-## Quick install
+Read [the project principles](docs/principles.md), [architecture](docs/architecture.md), and [roadmap](docs/roadmap.md).
 
-The easiest cross-agent route is the GitHub CLI skill installer. Install the skill you need for the coding agent you use:
+## Available skills
+
+Skills are stored in the discoverable `skills/<skill-name>/SKILL.md` layout.
+
+| Skill | Status | Purpose |
+|---|---|---|
+| `agent-efficiency` | Available | Focused context, task triage, efficient execution, and concise handoffs. |
+| `focused-debugging` | Available | Evidence-led defect reproduction, isolation, and verification. |
+| `surgical-code-changes` | Available | Minimal, reviewable changes that preserve existing behavior. |
+| SkillShield | Planned | Static safety inspection for third-party agent skills. |
+| ChangeRadar | Planned | Dependency and change-impact analysis before edits. |
+| MigrationGuardian | Planned | Database migration risk analysis, initially for PostgreSQL and Supabase. |
+| ProofOfWork | Planned | Evidence-backed summaries of changes and verification. |
+| SecretSafe | Planned | Local detection and redaction of secrets in logs and reports. |
+| EnvironmentDoctor | Planned | Development environment diagnostics and safe repair guidance. |
+| AgentHandoff Pro | Planned | Portable, structured project checkpoints between agents. |
+
+The planned modules are not advertised as working features. See the [roadmap](docs/roadmap.md) for intended scope and release gates.
+
+## Install a skill
+
+### Recommended: GitHub CLI
+
+The `gh skill` command is in public preview and requires GitHub CLI 2.90.0 or later. Check the current [GitHub CLI skill manual](https://cli.github.com/manual/gh_skill_install) for changes.
+
+Preview a skill before installing it:
+
+```bash
+gh skill preview aiautomator/agent-efficiency-kit agent-efficiency
+```
+
+Install for your coding agent at user scope:
 
 ```bash
 # Antigravity
@@ -33,60 +66,48 @@ gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent claud
 # Cursor
 gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent cursor --scope user
 
-# Gemini CLI
-gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent gemini-cli --scope user
-
 # GitHub Copilot
 gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent github-copilot --scope user
+
+# Gemini CLI
+gh skill install aiautomator/agent-efficiency-kit agent-efficiency --agent gemini-cli --scope user
 ```
 
-Repeat the command with `focused-debugging` or `surgical-code-changes` to install the other skills. Use `--scope project` instead of `--scope user` to install into the current project when supported by your GitHub CLI version.
+Replace `agent-efficiency` with `focused-debugging` or `surgical-code-changes` to install another available skill. Use `--scope project` for project-level installation. Supported agent identifiers can change; run `gh skill install --help` to see the choices in your installed CLI.
 
-If `gh skill` is not available, update GitHub CLI or use the manual installation locations below. Run `gh skill install --help` to see the agent names supported by your installed version.
+### Manual installation
 
-## Manual installation
+1. Download or clone this repository.
+2. Copy the selected skill folder to the directory recognized by your agent.
+3. Start a new agent session if the host requires it to discover new skills.
 
-Each skill is a self-contained folder containing `SKILL.md`. Copy the skill folder into the location recognized by your agent:
+Common project-level locations include `.agents/skills/` for Antigravity, Codex, and several other hosts, and `.claude/skills/` for Claude Code. Locations vary by product and version; consult the current [compatibility guide](docs/agent-compatibility.md).
 
-| Agent | Project skill directory | User-level skill directory |
-|---|---|---|
-| Antigravity | `.agents/skills/` | `~/.agents/skills/` or `~/.gemini/config/skills/` |
-| Codex | `.agents/skills/` | `~/.agents/skills/` |
-| GitHub Copilot | `.agents/skills/` or `.github/skills/` | `~/.agents/skills/` or `~/.copilot/skills/` |
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+## Validate the repository
 
-For agents not listed, consult that agent's current documentation for its supported Agent Skills directory. The skill content follows the open Agent Skills folder and `SKILL.md` convention, but discovery paths and invocation behavior vary by product and version.
+The validator uses only the Python standard library. Python 3.10 or newer is recommended.
 
-## Using the skills
+```bash
+python3 scripts/validate_skills.py
+python3 -m unittest discover -s tests -v
+```
 
-Agents that support automatic skill discovery can select a skill when its description matches the task. You can also explicitly ask your agent to use `agent-efficiency`, `focused-debugging`, or `surgical-code-changes` when available.
+The GitHub Actions workflow runs both checks for pushes and pull requests.
 
-Good examples:
-
-- "Use agent-efficiency to implement this small UI change."
-- "Use focused-debugging to trace this failing test before editing anything."
-- "Use surgical-code-changes to fix this bug with the smallest safe patch."
-
-## Design principles
-
-1. **Correctness before economy.** Never skip essential security checks, migrations, tests, or validation just to save tokens.
-2. **Inspect narrowly.** Start with the user request, repository map, relevant symbols, and targeted search results. Expand only when evidence requires it.
-3. **Reuse verified context.** Do not repeat successful inspections, commands, or tests when their results remain valid.
-4. **Prefer minimal diffs.** Preserve architecture and established conventions; avoid unrelated refactors.
-5. **Debug from evidence.** Reproduce, isolate, inspect, form a hypothesis, and verify the fix.
-6. **Use tools deliberately.** Delegate or browse only when that is likely to improve the result.
-7. **Be honest about verification.** Clearly distinguish tests run, tests skipped, and assumptions.
-
-## Limitations
+## Design and safety
 
 - A skill is an instruction package, not a model, plugin, token meter, or quota-management service.
-- It cannot change an agent's context-window size, billing, model availability, or platform-enforced limits.
-- Some agents may not support every skill feature or location.
-- Smaller context is not always better: broaden inspection when the task crosses module boundaries or involves security, data integrity, architecture, or production risk.
+- Skills cannot change an agent's context-window size, billing, model availability, or platform-enforced limits.
+- No module should execute untrusted skill code during static inspection.
+- Reports should avoid reproducing secret values; redact rather than echo sensitive data.
+- Destructive edits, database changes, file deletion, and environment repair require explicit user approval.
+- Broaden inspection whenever correctness, security, data integrity, or production risk requires it.
+
+See [SECURITY.md](SECURITY.md) for reporting security issues and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please keep skills focused, concise, portable, and evidence-based.
+Issues and pull requests are welcome. Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md) and run the local validation commands above.
 
 ## License
 

@@ -1,4 +1,4 @@
-name: Validate skills
+name: Validate skills and tests
 
 on:
   push:
@@ -17,3 +17,5 @@ jobs:
           python-version: "3.x"
       - name: Validate Agent Skills
         run: python3 scripts/validate_skills.py
+      - name: Run validator unit tests
+        run: python3 -m unittest discover -s tests -v
