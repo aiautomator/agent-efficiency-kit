@@ -4,8 +4,9 @@ All notable project changes are documented here. Until a version is tagged and r
 
 ## Unreleased
 
-- Established the project principles, architecture, roadmap, and release gates.
-- Moved canonical skills to the discoverable top-level `skills/` directory.
-- Expanded the standard-library skill validator and added automated unit tests.
-- Updated GitHub Actions to run both validation and unit tests.
-- Clarified which modules are available and which remain planned.
+- Established free-first, local-first, cross-agent project principles and release gates.
+- Added MigrationGuardian local static scanner MVP for MySQL and PostgreSQL.
+- Added dialect-specific risk checks, JSON/text reports, and a severity-based exit code.
+- Added fixture-based lexer, adapter, and CLI tests.
+- Added the MigrationGuardian skill and updated roadmap, architecture, compatibility, and usage documentation.
+- Existing Agent Efficiency, Focused Debugging, and Surgical Code Changes skills remain available.

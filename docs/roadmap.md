@@ -1,33 +1,42 @@
 # Roadmap
 
-This roadmap describes intended work, not completed capabilities. Status changes only when implementation, tests, and documentation are merged.
+This roadmap describes intended work and current maturity. A module is not called released until its implementation, tests, documentation, and CI checks are complete.
 
 ## Release 1.0 — Foundation
 
-**Status: Foundation baseline present; hardening in progress.**
+**Status: Foundation published; CI hardening in progress.**
 
 - [x] Three portable instruction skills: Agent Efficiency, Focused Debugging, Surgical Code Changes.
 - [x] MIT licence, security policy, contribution guidance, and compatibility notes.
-- [x] Automated skill metadata validation.
-- [ ] Add validator unit tests and run them in CI.
-- [ ] Establish canonical discoverable `skills/` layout.
-- [ ] Publish explicit project principles, architecture, and release gates.
+- [x] Canonical discoverable `skills/` layout.
+- [x] Project principles, architecture, and release checklist.
+- [x] Skill metadata validator and validator unit tests.
+- [x] GitHub Actions runs validation and unit tests.
 
 ## Release 1.1 — MigrationGuardian
 
-**Status: Planned.**
+**Status: Experimental local MVP implemented; CI validation pending.**
 
-Initial focus: PostgreSQL and Supabase migration review.
+Target: local, read-only static review of MySQL and PostgreSQL migration files. No database connection, driver, credential, network access, paid API, or SQL execution is required.
 
-Candidate checks:
-- Destructive table, column, type, and data operations.
-- Missing or risky foreign-key indexes.
-- Constraint and dependency ordering.
-- Row Level Security policy gaps and unintended broad access.
-- Potential table locks, long-running operations, and downtime.
-- Rollback feasibility and migration reversibility.
+Implemented initial checks:
+- Critical: DROP TABLE, DROP DATABASE/SCHEMA, TRUNCATE.
+- High: DELETE/UPDATE without WHERE; selected column/constraint drops.
+- Medium: selected column type changes.
+- MySQL-specific: FOREIGN_KEY_CHECKS disabled; DDL implicit-commit warnings inside a detected transaction (with temporary-table exclusions).
+- PostgreSQL-specific: trigger/replication-role safeguards disabled; regular index build write-lock warning; CREATE INDEX CONCURRENTLY inside a transaction.
+- Text and JSON output, line numbers, recommendations, and configurable fail-on severity.
 
-Release gate: fixture-based tests for safe, risky, and ambiguous migrations. The first version must be read-only and must not apply SQL.
+Initial release gates:
+- [x] Dialect adapters and local CLI.
+- [x] Lexer masks common SQL comments and quoted strings, including PostgreSQL dollar-quoted bodies.
+- [x] Unit tests for core and dialect-specific rules.
+- [x] No-connection / no-execution architecture.
+- [ ] New GitHub Actions run passes on the implementation commit.
+- [ ] Review false-positive and false-negative cases against more real migration fixtures.
+- [ ] Add dialect/version compatibility notes and expand parser confidence handling.
+
+Out of scope for this MVP: schema diffing, live database introspection, automatic SQL execution, full dependency graph analysis, RLS policy review, rollback generation, and a guarantee of migration safety. These require separate design and test fixtures.
 
 ## Release 1.2 — ChangeRadar and ProofOfWork
 
@@ -81,7 +90,7 @@ Release gate: isolated test environments, safe repair previews, and schema/versi
 
 ## Out of scope for the initial releases
 
-- A hosted SaaS dependency.
+- Hosted SaaS dependencies.
 - Mandatory LLM API calls.
 - Automatic execution of untrusted third-party skills.
 - Silent production database changes.
