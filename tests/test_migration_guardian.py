@@ -138,10 +138,10 @@ class PostgreSQLAdapterTests(unittest.TestCase):
         self.assertNotIn("PG_INDEX_BUILD_LOCK", [f.rule_id for f in findings])
 
     def test_replication_role_change_is_high(self) -> None:
-        self.assertIn("PG_TRIGGERS_OR_REPLICATION_ROLE_DISABLED", [f.rule_id for f in scan_sql("SET session_replication_role = replica;", "postgresql").findings)
+        self.assertIn("PG_TRIGGERS_OR_REPLICATION_ROLE_DISABLED", [f.rule_id for f in scan_sql("SET session_replication_role = replica;", "postgresql").findings])
 
     def test_postgres_rule_not_applied_to_mysql(self) -> None:
-        self.assertNotIn("PG_TRIGGERS_OR_REPLICATION_ROLE_DISABLED", [f.rule_id for f in scan_sql("SET session_replication_role = replica;", "mysql").findings)
+        self.assertNotIn("PG_TRIGGERS_OR_REPLICATION_ROLE_DISABLED", [f.rule_id for f in scan_sql("SET session_replication_role = replica;", "mysql").findings])
 
 
 class CliTests(unittest.TestCase):
