@@ -9,4 +9,5 @@ All notable project changes are documented here. Until a version is tagged and r
 - Added ChangeRadar local import-impact scanner MVP for Python and relative JavaScript/TypeScript imports.
 - Added direct/transitive dependant mapping, test candidates, path-risk cues, CLI reports, and fixture tests for ChangeRadar.
 - Updated README, roadmap, architecture, and evaluation guidance for both local tools.
+- Verified ChangeRadar in GitHub Actions: 5 skills validated and 59 repository tests passed on commit `fee74d8`.
 - Existing Agent Efficiency, Focused Debugging, Surgical Code Changes, and MigrationGuardian skills remain available.

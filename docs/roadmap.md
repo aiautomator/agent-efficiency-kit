@@ -24,7 +24,7 @@ Limitations: conservative pattern-based analysis; not a full SQL parser, schema-
 
 ## Release 1.2 — ChangeRadar
 
-**Status: Experimental local MVP implemented; CI validation pending.**
+**Status: Experimental local MVP; initial CI passed (59 repository tests across 5 skill validations).**
 
 Target: help an agent understand likely code impact before editing.
 
@@ -44,7 +44,7 @@ Release gates:
 - [x] Python and JavaScript/TypeScript import analysis.
 - [x] Direct/transitive impact and test-candidate reporting.
 - [x] Fixture-based unit tests for supported behavior and safety boundaries.
-- [ ] GitHub Actions run passes on the implementation commit.
+- [x] GitHub Actions run passes on the implementation commit.
 - [ ] Add larger real-world monorepo fixtures and evaluate false positives/negatives.
 - [ ] Add path-alias and package-boundary configuration if justified by fixtures.
 
