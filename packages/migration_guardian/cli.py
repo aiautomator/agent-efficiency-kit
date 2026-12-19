@@ -8,12 +8,14 @@ import sys
 
 from .scanner import scan_sql
 
-SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "never": 99}
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
 def collect_sql_files(paths: list[Path]) -> list[Path]:
     found: list[Path] = []
     for path in paths:
+        if path.is_symlink():
+            raise ValueError(f"Refusing to scan symbolic link: {path}")
         if not path.exists():
             raise FileNotFoundError(f"Path does not exist: {path}")
         if path.is_file():
@@ -22,10 +24,13 @@ def collect_sql_files(paths: list[Path]) -> list[Path]:
             else:
                 raise ValueError(f"Not a .sql file: {path}")
         elif path.is_dir():
-            found.extend(candidate for candidate in sorted(path.rglob("*.sql")) if candidate.is_file())
+            for candidate in sorted(path.rglob("*.sql")):
+                if candidate.is_symlink():
+                    continue
+                if candidate.is_file():
+                    found.append(candidate)
         else:
             raise ValueError(f"Unsupported path: {path}")
-    # Stable de-duplication if a file is supplied directly and through a directory.
     unique: dict[Path, None] = {}
     for item in found:
         unique[item.resolve()] = None
@@ -60,10 +65,7 @@ def main(argv: list[str] | None = None) -> int:
             "files_scanned": len(files),
             "statements_scanned": statements,
             "read_only": True,
-            "findings": [
-                {**finding.to_dict(), "file": str(file_path)}
-                for file_path, finding in all_findings
-            ],
+            "findings": [{**finding.to_dict(), "file": str(file_path)} for file_path, finding in all_findings],
         }
         if args.format == "json":
             print(json.dumps(summary, indent=2))
@@ -77,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
             if not all_findings:
                 print("\nNo configured rules were triggered. This is not proof that the migration is safe.")
 
+        if args.fail_on == "never":
+            return 0
         threshold = SEVERITY_ORDER[args.fail_on]
         has_blocking = any(SEVERITY_ORDER[finding.severity] <= threshold for _, finding in all_findings)
         return 1 if has_blocking else 0

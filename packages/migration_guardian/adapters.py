@@ -14,16 +14,46 @@ class DialectAdapter(Protocol):
     def analyze(self, statements: list[SqlStatement]) -> list[Finding]: ...
 
 
-def _finding(
-    rule_id: str,
-    severity: str,
-    title: str,
-    message: str,
-    recommendation: str,
-    statement: SqlStatement,
-    dialect: str,
-) -> Finding:
+def _finding(rule_id: str, severity: str, title: str, message: str,
+             recommendation: str, statement: SqlStatement, dialect: str) -> Finding:
     return Finding(rule_id, severity, title, message, recommendation, statement.line, dialect)  # type: ignore[arg-type]
+
+
+def _starts_transaction(sql: str) -> bool:
+    return bool(re.match(r"^\s*(?:BEGIN\b|START\s+TRANSACTION\b)", sql, re.I))
+
+
+def _ends_transaction(sql: str) -> bool:
+    # ROLLBACK TO [SAVEPOINT] leaves the surrounding transaction active.
+    return bool(
+        re.match(r"^\s*(?:COMMIT\b|END(?:\s+(?:WORK|TRANSACTION))?\b)", sql, re.I)
+        or re.match(r"^\s*ROLLBACK(?:\s+WORK)?(?:\s+AND\s+(?:NO\s+)?CHAIN)?\s*$", sql, re.I)
+    )
+
+
+def _mysql_implicit_commit_ddl(sql: str) -> bool:
+    # Temporary table creation/removal is intentionally excluded; it does not
+    # follow the usual MySQL DDL implicit-commit behavior.
+    return bool(re.match(
+        r"^\s*(?:ALTER\b|TRUNCATE\b|RENAME\b|CREATE\s+(?!TEMPORARY\b)|DROP\s+(?!TEMPORARY\b))",
+        sql, re.I,
+    ))
+
+
+def _transaction_membership(statements: list[SqlStatement], dialect: str) -> list[bool]:
+    """Return whether each statement occurs inside a tracked transaction."""
+    active = False
+    membership: list[bool] = []
+    for statement in statements:
+        sql = re.sub(r"\s+", " ", statement.text).strip()
+        if _starts_transaction(sql):
+            active = True
+        membership.append(active)
+        if _ends_transaction(sql):
+            active = False
+        elif dialect == "mysql" and active and _mysql_implicit_commit_ddl(sql):
+            active = False
+    return membership
 
 
 class BaseAdapter:
@@ -34,10 +64,15 @@ class BaseAdapter:
         for stmt in statements:
             sql = re.sub(r"\s+", " ", stmt.text).strip()
 
-            if re.match(r"^DROP\s+TABLE\b", sql, re.I):
+            if re.match(r"^DROP\s+(?:TEMPORARY\s+)?TABLE\b", sql, re.I):
+                is_temporary = bool(re.match(r"^DROP\s+TEMPORARY\s+TABLE\b", sql, re.I))
                 findings.append(_finding(
-                    "SQL_DROP_TABLE", "critical", "Drops a table",
+                    "SQL_DROP_TEMPORARY_TABLE" if is_temporary else "SQL_DROP_TABLE",
+                    "low" if is_temporary else "critical",
+                    "Drops a temporary table" if is_temporary else "Drops a table",
+                    "This statement removes a temporary table and its session-scoped data." if is_temporary else
                     "This statement removes a table and its stored data. The impact may extend to dependent views, constraints, and application code.",
+                    "Confirm the temporary data is no longer needed." if is_temporary else
                     "Confirm the target and backups. Prefer a staged deprecation and an explicitly reviewed recovery plan.",
                     stmt, self.name,
                 ))
@@ -68,7 +103,7 @@ class BaseAdapter:
             if re.match(r"^UPDATE\b", sql, re.I) and re.search(r"\bSET\b", sql, re.I) and not re.search(r"\bWHERE\b", sql, re.I):
                 findings.append(_finding(
                     "SQL_UPDATE_WITHOUT_WHERE", "high", "UPDATE has no WHERE clause",
-                    "This UPDATE appears to modify every row in its target table.",
+                    "This UPDATE appears to modify every row from its target table.",
                     "Add a reviewed predicate, or explicitly approve the intended all-row update.",
                     stmt, self.name,
                 ))
@@ -88,7 +123,6 @@ class BaseAdapter:
                     "Check existing values and conversion semantics on a copy; estimate lock and rewrite impact before deployment.",
                     stmt, self.name,
                 ))
-
         return findings
 
 
@@ -97,29 +131,17 @@ class MySQLAdapter(BaseAdapter):
 
     def analyze(self, statements: list[SqlStatement]) -> list[Finding]:
         findings = super().analyze(statements)
-        has_transaction = any(
-            re.match(r"^\s*(BEGIN\b|START\s+TRANSACTION\b)", stmt.text, re.I)
-            for stmt in statements
-        )
-        for stmt in statements:
+        in_transaction = _transaction_membership(statements, "mysql")
+        for index, stmt in enumerate(statements):
             sql = re.sub(r"\s+", " ", stmt.text).strip()
-
-            if re.match(r"^SET\s+(?:@@)?(?:SESSION\.)?FOREIGN_KEY_CHECKS\s*=\s*0\b", sql, re.I):
+            if re.match(r"^SET\s+(?:@@)?(?:(?:SESSION|LOCAL)\.)?FOREIGN_KEY_CHECKS\s*=\s*0\b", sql, re.I):
                 findings.append(_finding(
                     "MYSQL_FOREIGN_KEY_CHECKS_DISABLED", "high", "Disables foreign-key checks",
                     "Foreign-key validation is disabled for subsequent operations in this session.",
                     "Avoid disabling referential checks in migrations. If absolutely required, validate all affected relationships before re-enabling them.",
                     stmt, self.name,
                 ))
-
-            # MySQL CREATE/DROP TEMPORARY TABLE are exceptions to the usual
-            # implicit-commit rule, so deliberately exclude them.
-            is_ddl = bool(re.match(
-                r"^(?:ALTER\b|TRUNCATE\b|RENAME\b|CREATE\s+(?!TEMPORARY\b)|DROP\s+(?!TEMPORARY\b))",
-                sql,
-                re.I,
-            ))
-            if has_transaction and is_ddl:
+            if in_transaction[index] and _mysql_implicit_commit_ddl(sql):
                 findings.append(_finding(
                     "MYSQL_DDL_IMPLICIT_COMMIT", "medium", "DDL may implicitly commit the transaction",
                     "This MySQL DDL statement commonly causes an implicit commit, so a surrounding transaction may not provide the expected rollback behavior.",
@@ -134,13 +156,9 @@ class PostgreSQLAdapter(BaseAdapter):
 
     def analyze(self, statements: list[SqlStatement]) -> list[Finding]:
         findings = super().analyze(statements)
-        has_transaction = any(
-            re.match(r"^\s*(BEGIN\b|START\s+TRANSACTION\b)", stmt.text, re.I)
-            for stmt in statements
-        )
-        for stmt in statements:
+        in_transaction = _transaction_membership(statements, "postgresql")
+        for index, stmt in enumerate(statements):
             sql = re.sub(r"\s+", " ", stmt.text).strip()
-
             if re.match(r"^SET\s+(?:SESSION\s+)?SESSION_REPLICATION_ROLE\s*=\s*REPLICA\b", sql, re.I) or re.search(r"\bDISABLE\s+TRIGGER\s+ALL\b", sql, re.I):
                 findings.append(_finding(
                     "PG_TRIGGERS_OR_REPLICATION_ROLE_DISABLED", "high", "Disables trigger or replication safeguards",
@@ -148,10 +166,9 @@ class PostgreSQLAdapter(BaseAdapter):
                     "Avoid bypassing triggers in routine migrations; document why it is needed and validate affected invariants explicitly.",
                     stmt, self.name,
                 ))
-
             if re.match(r"^CREATE\s+(?:UNIQUE\s+)?INDEX\b", sql, re.I):
                 if re.search(r"\bCONCURRENTLY\b", sql, re.I):
-                    if has_transaction:
+                    if in_transaction[index]:
                         findings.append(_finding(
                             "PG_CONCURRENT_INDEX_IN_TRANSACTION", "high", "Concurrent index build inside a transaction",
                             "PostgreSQL does not allow CREATE INDEX CONCURRENTLY to run inside a transaction block.",
@@ -170,7 +187,7 @@ class PostgreSQLAdapter(BaseAdapter):
 
 def get_adapter(dialect: str) -> DialectAdapter:
     normalized = dialect.lower().replace("-", "").replace("_", "")
-    if normalized in ("mysql", "mariadb"):
+    if normalized == "mysql":
         return MySQLAdapter()
     if normalized in ("postgres", "postgresql", "pgsql"):
         return PostgreSQLAdapter()

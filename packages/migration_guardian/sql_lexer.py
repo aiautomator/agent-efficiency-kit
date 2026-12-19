@@ -18,7 +18,10 @@ class SqlStatement:
 _DOLLAR_TAG = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
 
 
-def split_sql(source: str) -> list[SqlStatement]:
+def split_sql(source: str, dialect: str | None = None) -> list[SqlStatement]:
+    """Split SQL at semicolons outside common quoted/comment regions."""
+    normalized = (dialect or "").lower().replace("-", "").replace("_", "")
+    mysql_hash_comments = normalized in ("mysql", "mariadb")
     statements: list[SqlStatement] = []
     buf: list[str] = []
     line = 1
@@ -32,11 +35,12 @@ def split_sql(source: str) -> list[SqlStatement]:
         buf.append("\n" if char == "\n" else " ")
 
     def flush() -> None:
-        nonlocal buf, start_line
-        text = "".join(buf).strip()
+        nonlocal buf
+        raw = "".join(buf)
+        text = raw.strip()
         if text:
-            leading = len("".join(buf)) - len("".join(buf).lstrip())
-            actual_line = start_line + "".join(buf)[:leading].count("\n")
+            leading = len(raw) - len(raw.lstrip())
+            actual_line = start_line + raw[:leading].count("\n")
             statements.append(SqlStatement(text=text, line=actual_line))
         buf = []
 
@@ -73,8 +77,8 @@ def split_sql(source: str) -> list[SqlStatement]:
 
         if state == "dollar":
             if source.startswith(dollar_end, i):
-                for c in dollar_end:
-                    append_masked(c)
+                for char in dollar_end:
+                    append_masked(char)
                 i += len(dollar_end)
                 state = "normal"
                 continue
@@ -116,7 +120,7 @@ def split_sql(source: str) -> list[SqlStatement]:
             block_depth = 1
             i += 2
             continue
-        if ch == "#" :
+        if ch == "#" and mysql_hash_comments:
             append_masked(ch)
             state = "line_comment"
             i += 1
@@ -134,8 +138,8 @@ def split_sql(source: str) -> list[SqlStatement]:
             match = _DOLLAR_TAG.match(source, i)
             if match:
                 dollar_end = match.group(0)
-                for c in dollar_end:
-                    append_masked(c)
+                for char in dollar_end:
+                    append_masked(char)
                 state = "dollar"
                 i = match.end()
                 continue
@@ -151,8 +155,6 @@ def split_sql(source: str) -> list[SqlStatement]:
             line += 1
         i += 1
 
-    # Incomplete comments/quotes are conservatively masked to end of input.
-    if state != "normal" and buf:
-        pass
+    # Unterminated quoted/comment content is conservatively masked to EOF.
     flush()
     return statements
