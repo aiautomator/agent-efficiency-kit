@@ -2,11 +2,11 @@
 
 **A free, open-source toolkit for safer, more reliable, and more efficient AI-assisted software development.**
 
-Agent Efficiency Kit (AEK) is a modular collection of portable Agent Skills and local developer tools. It helps coding agents use focused context, understand proposed code changes, review database migrations, protect sensitive information, and provide evidence for completed work.
+Agent Efficiency Kit (AEK) is a modular collection of portable Agent Skills and local developer tools. It helps coding agents use focused context, understand proposed code changes, review database migrations, discover and evaluate third-party APIs, protect sensitive information, and provide evidence for completed work.
 
 The project is **free-first, cross-agent, modular, security-conscious, and local-first**. Core tools do not require paid AI APIs.
 
-> **Project status:** Foundation plus two local experimental tools: MigrationGuardian and ChangeRadar. Three general-purpose instruction skills are available. Both tools are static-analysis MVPs with documented limitations; neither guarantees safety. Other roadmap modules remain planned.
+> **Project status:** Foundation plus three local experimental tools: MigrationGuardian, ChangeRadar, and API Toolbox. Three general-purpose instruction skills are available. MigrationGuardian and ChangeRadar are static-analysis MVPs; API Toolbox is an evidence-tracking MVP. All have documented limitations and none guarantees safety. Other roadmap modules remain planned.
 
 ## Principles
 
@@ -31,11 +31,32 @@ Canonical skill files are in `skills/<skill-name>/SKILL.md`.
 | `surgical-code-changes` | Available | Minimal, reviewable changes that preserve existing behavior. |
 | `migration-guardian` | Experimental MVP | Local read-only static checks for selected MySQL and PostgreSQL migration risks. |
 | `change-radar` | Experimental MVP | Local read-only dependency impact mapping for Python and relative JavaScript/TypeScript imports. |
+| `api-toolbox` | Experimental MVP | Local API catalogue, evidence-based review, manual test records, and explicit approval gates. |
 | SkillShield | Planned | Static safety inspection for third-party agent skills. |
 | ProofOfWork | Planned | Evidence-backed summaries of changes and verification. |
 | SecretSafe | Planned | Local detection and redaction of secrets in logs and reports. |
 | EnvironmentDoctor | Planned | Development environment diagnostics and safe repair guidance. |
 | AgentHandoff Pro | Planned | Portable, structured project checkpoints between agents. |
+
+
+## API Toolbox: local MVP
+
+API Toolbox turns API discoveries from [Public APIs](https://github.com/public-apis/public-apis) and official provider sources into a small, searchable local catalogue. It records official documentation, pricing, authentication, commercial-use rights, data sensitivity, security notes, evidence links, and manual test results.
+
+It uses only the Python standard library. It does not call API endpoints, store credentials, install SDKs/MCP servers, or execute third-party code.
+
+```bash
+python3 scripts/api_toolbox.py list
+python3 scripts/api_toolbox.py search weather
+python3 scripts/api_toolbox.py show open-meteo
+python3 scripts/api_toolbox.py set open-meteo --evidence-url https://open-meteo.com/en/terms
+python3 scripts/api_toolbox.py review open-meteo
+python3 scripts/api_toolbox.py validate
+```
+
+The initial catalogue includes Open-Meteo, NASA POWER, and NHTSA vPIC as **candidates only**. Open-Meteo's free API is explicitly limited to non-commercial use; its data also requires CC BY 4.0 attribution. Do not use its free endpoint in a paid or ad-supported product. NASA POWER and NHTSA vPIC remain unapproved until usage terms and commercial suitability are fully reviewed.
+
+See [API Toolbox documentation](docs/api-toolbox.md) and [the API Toolbox skill](skills/api-toolbox/SKILL.md).
 
 ## ChangeRadar: local MVP
 
