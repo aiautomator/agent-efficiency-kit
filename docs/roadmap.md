@@ -48,6 +48,36 @@ Release gates:
 - [ ] Add larger real-world monorepo fixtures and evaluate false positives/negatives.
 - [ ] Add path-alias and package-boundary configuration if justified by fixtures.
 
+
+## Release 1.x Add-on — API Toolbox
+
+**Status: Experimental local MVP; implementation and focused tests prepared for CI review.**
+
+Target: help developers turn API discoveries into a small, evidence-backed catalogue rather than treating every directory listing as a vetted integration.
+
+Implemented:
+- Versioned local JSON catalogue with unique API IDs.
+- Offline list, category filter, search, detail, add, and validation commands.
+- Review metadata for official docs, terms, authentication, pricing, commercial-use rights, data sensitivity, security notes, verification date, and evidence links.
+- Manual test-result recording that does not itself send network requests.
+- Explicit approval gate requiring evidence and a successful recorded test.
+- Refusal to approve entries marked restricted/prohibited for general commercial reuse.
+- HTTPS-only metadata links, rejection of embedded URL credentials and unknown fields, duplicate-ID checks, atomic local writes, and symlink refusal.
+- No API credentials in the schema, no network calls, no SDK/MCP installation, and no third-party code execution.
+
+Starter entries (Open-Meteo, NASA POWER, NHTSA vPIC) remain candidates. Open-Meteo's free endpoint is explicitly non-commercial; do not use it in paid or ad-supported products without a suitable commercial licence. NASA POWER and NHTSA vPIC require further terms/commercial-use review.
+
+Limitations: API Toolbox is a local evidence register, not a live API tester, uptime monitor, crawler, legal opinion, or security certification. Manual test results are user-recorded. Provider terms, pricing, rate limits, authentication and availability can change and must be rechecked before production use.
+
+Release gates:
+- [x] Local CLI and portable agent skill.
+- [x] Catalogue schema, CRUD-lite workflow, search/filter and approval blockers.
+- [x] Security boundary tests and starter catalogue.
+- [x] Focused API Toolbox unit tests pass locally.
+- [ ] Full repository CI passes on the feature branch.
+- [ ] Test installation with supported Antigravity/GitHub CLI versions.
+- [ ] Add more real-world APIs only after official terms, pricing and commercial-use evidence is reviewed.
+
 ## Release 1.3 — ProofOfWork and SkillShield
 
 **Status: Planned.**

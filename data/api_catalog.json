@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "open-meteo",
+      "name": "Open-Meteo Weather API",
+      "category": "weather",
+      "description": "Global weather forecast and related environmental data. Useful for prototypes and non-commercial applications.",
+      "provider_url": "https://open-meteo.com/",
+      "docs_url": "https://open-meteo.com/en/docs",
+      "terms_url": "https://open-meteo.com/en/terms",
+      "base_url": "https://api.open-meteo.com/v1/forecast",
+      "auth": "none",
+      "pricing_status": "free_noncommercial",
+      "pricing_notes": "Official terms state the free API is for non-commercial use, with published request limits. Commercial applications require a paid plan. Re-check the provider terms before each commercial use decision.",
+      "commercial_use": "restricted",
+      "data_sensitivity": "public",
+      "status": "candidate",
+      "security_notes": "No API key is required for the public forecast endpoint. Use only public weather parameters; do not send personal data. Respect published request limits and attribution requirements. Not approved for commercial TaskPilot use under the free plan.",
+      "verified_on": "2026-12-22",
+      "evidence_urls": [
+        "https://open-meteo.com/en/terms",
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/docs"
+      ],
+      "test_status": "not_tested",
+      "test_notes": "",
+      "test_evidence_url": "",
+      "tested_on": "",
+      "approved_on": "",
+      "source_repository": "https://github.com/public-apis/public-apis"
+    },
+    {
+      "id": "nasa-power",
+      "name": "NASA POWER Data API",
+      "category": "science-weather-agriculture",
+      "description": "Global solar and meteorological data for energy, agriculture, infrastructure and research use.",
+      "provider_url": "https://power.larc.nasa.gov/",
+      "docs_url": "https://power.larc.nasa.gov/docs/services/api/",
+      "terms_url": "",
+      "base_url": "https://power.larc.nasa.gov/api/",
+      "auth": "unknown",
+      "pricing_status": "free",
+      "pricing_notes": "NASA POWER describes its datasets as free and publicly accessible. Confirm endpoint-specific access requirements, attribution and reuse policy before approval.",
+      "commercial_use": "unknown",
+      "data_sensitivity": "public",
+      "status": "candidate",
+      "security_notes": "Public environmental data service. No user secrets or personal data should be sent. Authentication and usage-policy details still require verification.",
+      "verified_on": "2026-12-22",
+      "evidence_urls": [
+        "https://power.larc.nasa.gov/",
+        "https://power.larc.nasa.gov/docs/services/api/",
+        "https://power.larc.nasa.gov/docs/tutorials/api-getting-started/"
+      ],
+      "test_status": "not_tested",
+      "test_notes": "",
+      "test_evidence_url": "",
+      "tested_on": "",
+      "approved_on": "",
+      "source_repository": "https://github.com/public-apis/public-apis"
+    },
+    {
+      "id": "nhtsa-vpic",
+      "name": "NHTSA vPIC Vehicle API",
+      "category": "vehicles",
+      "description": "US vehicle manufacturer data and VIN decoding from the US National Highway Traffic Safety Administration.",
+      "provider_url": "https://vpic.nhtsa.dot.gov/",
+      "docs_url": "https://vpic.nhtsa.dot.gov/api/",
+      "terms_url": "",
+      "base_url": "https://vpic.nhtsa.dot.gov/api/",
+      "auth": "none",
+      "pricing_status": "free",
+      "pricing_notes": "The official FAQ says no registration is required and the public service is free. Automated traffic rate control is used; large batches should be scheduled responsibly.",
+      "commercial_use": "unknown",
+      "data_sensitivity": "public",
+      "status": "candidate",
+      "security_notes": "Public read-only government data API. Do not send personal information. The provider uses automated traffic rate controls. Commercial-use suitability for a particular product still needs review.",
+      "verified_on": "2026-12-22",
+      "evidence_urls": [
+        "https://vpic.nhtsa.dot.gov/api/Home/Index/FAQ",
+        "https://vpic.nhtsa.dot.gov/api/"
+      ],
+      "test_status": "not_tested",
+      "test_notes": "",
+      "test_evidence_url": "",
+      "tested_on": "",
+      "approved_on": "",
+      "source_repository": "https://github.com/public-apis/public-apis"
+    }
+  ]
+}
